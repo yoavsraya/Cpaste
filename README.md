@@ -33,11 +33,20 @@ brew install --cask yoavsraya/cpaste/cpaste
 
 Steps 4 to 6 stay the same, because macOS shows the same warning. After that Cpaste updates itself, so you do not need `brew upgrade`.
 
-## One more step, so Cpaste can paste for you
+## Insert text without granting control of your Mac
+
+In a compatible app, click in an editable text field. Open the app menu next to the Apple menu and choose **Services → Insert from Cpaste**. Pick a text clip or link and press Return to insert it at the cursor or replace the selection. Escape cancels. The shelf closes after 55 seconds.
+
+To give the service its own shortcut, open **System Settings → Keyboard → Keyboard Shortcuts → Services** and find **Insert from Cpaste**. Choose a shortcut that differs from the regular shelf shortcut. The destination app must support text Services. For other apps, images and files, use the regular shelf and press Return followed by ⌘V.
+
+## Optional direct paste from the regular shelf
 
 1. Press **Cmd+1**. The shelf opens.
 2. Click **Allow…** at the bottom of the shelf.
-3. macOS opens the **Accessibility** settings. Turn the switch next to Cpaste on.
+3. On macOS 27.3 or later, open **System Settings → Privacy & Security → System & App Protection Override**. Select Cpaste (use **+** if needed), choose the apps you paste into, and allow access. Reopen the shelf in the destination app.
+4. On macOS 27.0–27.2, use **Device Control and Data Access**. On earlier versions, enable Cpaste under **Accessibility**.
+
+For automatic paste across apps, use **Cpaste → Settings → General → Automatic paste permissions → Open System Settings…**. On macOS 27.3 or later, **Override System Protections** allows Cpaste to send ⌘V across apps and grants broad control of your Mac. Review all five warnings before confirming. If needed, quit and reopen Cpaste. With **Ask Every Time**, press Return again after granting temporary access if the first attempt only copied the clip.
 
 If you skip this, Cpaste still works. Pressing Return then copies the clip, and you press Cmd+V yourself.
 

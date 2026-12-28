@@ -3,6 +3,22 @@
     <channel>
         <title>Cpaste</title>
         <item>
+            <title>0.1.11</title>
+            <pubDate>Mon, 28 Dec 2026 11:48:00 +0200</pubDate>
+            <link>https://github.com/yoavsraya/Cpaste/releases</link>
+            <sparkle:version>86</sparkle:version>
+            <sparkle:shortVersionString>0.1.11</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[## Pasting on macOS 27.3
+
+- **Insert text without granting control of your Mac.** In an app that supports text Services, click in an editable field and choose **Services → Insert from Cpaste** from the app menu. Select text or a link and press Return. Escape cancels. This works separately from the regular Cpaste shortcut.
+- **Direct paste checks the destination.** Cpaste checks keyboard event access and app-specific permission before sending ⌘V. If you switch apps while the shelf closes, Cpaste skips automatic paste.
+- **Updated permission guidance.** Open **Settings → General → Automatic paste permissions** to see why Cpaste needs permission to send ⌘V and how to choose between access to selected apps and system-wide control. You can continue to copy with Return and paste with ⌘V without granting access.
+]]></description>
+            <enclosure url="https://github.com/yoavsraya/Cpaste/releases/download/v0.1.11/Cpaste.zip" length="3457160" type="application/octet-stream" sparkle:edSignature="zinpJs6FV//oCQb51FNK14rXarHWWBY2jpie4TUf1uJKUvgzwp7apa2abTSUJwUg23Dg4KzpRILChJiAtLoxCw=="/>
+        </item>
+        <item>
             <title>0.1.10</title>
             <pubDate>Mon, 16 Nov 2026 16:18:04 +0200</pubDate>
             <link>https://github.com/yoavsraya/Cpaste/releases</link>
@@ -42,27 +58,6 @@ Choose **Check for Updates…** in the Cpaste menu, or download `Cpaste.zip` and
 Choose **Check for Updates…** in the Cpaste menu, or download `Cpaste.zip` and replace the app in Applications. Requires macOS 14 or later on an Apple Silicon Mac.
 ]]></description>
             <enclosure url="https://github.com/yoavsraya/Cpaste/releases/download/v0.1.9/Cpaste.zip" length="3467905" type="application/octet-stream" sparkle:edSignature="B1ZRWVNJFDjMHs9Tm/T0hYSRrwC/GxGw/tN3NVeGro6ssBUQNIWyjmn8RbVi+WOIeZSbS9GG2UQK1dIejj6RCg=="/>
-        </item>
-        <item>
-            <title>0.1.8</title>
-            <pubDate>Sun, 15 Nov 2026 12:24:14 +0200</pubDate>
-            <link>https://github.com/yoavsraya/Cpaste/releases</link>
-            <sparkle:version>61</sparkle:version>
-            <sparkle:shortVersionString>0.1.8</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[## New
-
-- **Full preview.** Press Space on a clip to see the whole text or the full-size image. Press Space or Esc to close it.
-- **Private categories.** Right-click a category and make it private. Its clips stay hidden, also from search, until you unlock it with Touch ID or your Mac password. It stays unlocked for one minute.
-- **Category icons.** Right-click a category to give it an emoji.
-- **More card types.** Emails, phone numbers, dates, addresses and JSON each get their own card.
-- **Link titles.** A copied link shows the title of its page when the browser gives one. Nothing is fetched from the internet.
-- **Most used.** Each card counts how often you used it, and the filter menu can sort by it.
-- **Status in Settings.** Settings now shows whether recording, pasting, updates and history are working.
-- **Install with Homebrew.** See the README for the three commands.
-]]></description>
-            <enclosure url="https://github.com/yoavsraya/Cpaste/releases/download/v0.1.8/Cpaste.zip" length="3402632" type="application/octet-stream" sparkle:edSignature="ASkx2Q8c0X1cwrSZFSXLrC6QmZuJ477bWyLkKr5CiRtXEmdCVxNMcvzXg0Jjm0cax88Pa3IvZFFDNss6sPC+Cw=="/>
         </item>
     </channel>
 </rss>

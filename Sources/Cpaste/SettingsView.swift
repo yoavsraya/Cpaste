@@ -130,7 +130,7 @@ private struct GeneralPane: View {
     let actions: SettingsActions
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
-    @State private var canPasteDirectly = Paster.canPasteDirectly
+    @State private var canPostEvents = CGPreflightPostEventAccess()
     @State private var isConfirmingErase = false
     @State private var usage: String?
     @State private var checksForUpdates = false
@@ -196,14 +196,29 @@ private struct GeneralPane: View {
                        caption: "Return pastes the selected clip straight into the app you are using.")
                 target(.clipboard, title: "To clipboard",
                        caption: "Return copies the selected clip, and you paste it yourself with ⌘V.")
-                if settings.pasteTarget == .activeApp, !canPasteDirectly {
-                    HStack {
-                        Label("Cpaste needs the Accessibility permission to paste for you.", systemImage: "exclamationmark.triangle")
-                            .font(.callout).foregroundStyle(.orange)
-                        Spacer()
-                        Button("Allow…", action: Paster.requestDirectPaste)
-                    }
+            }
+            Section("Automatic paste permissions") {
+                HStack {
+                    Label(canPostEvents ? "Allowed across apps" : "System-wide access off",
+                          systemImage: canPostEvents ? "checkmark.circle" : "keyboard")
+                    Spacer()
+                    Button("Open System Settings…", action: Paster.openPermissionSettings)
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("After you choose a clip, Cpaste sends ⌘V to the active app. macOS requires permission because this lets Cpaste control other apps.")
+                    Text("1. Open System Settings → Privacy & Security → \(Paster.permissionPane).")
+                    if #available(macOS 27.3, *) {
+                        Text("2. Select Cpaste or click + to add it. If you can’t change an existing choice, remove Cpaste with − and add it again.")
+                        Text("3. Choose one of these options.")
+                        Text("**Choose Apps** limits control to the apps you select.")
+                        Text("**Override System Protections** lets Cpaste paste everywhere. It grants broad access to your data and control of your Mac. Review all five warnings before confirming.")
+                    } else {
+                        Text("2. Turn on Cpaste. If it’s missing, click + and select Cpaste in Applications.")
+                    }
+                    Caption("If the change doesn’t take effect, quit and reopen Cpaste. Opening the shelf and copying clips need no control permission. Choose “To clipboard” and press ⌘V yourself.")
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Section("Keep history") {
                 Picker("Keep history", selection: $settings.retention) {
@@ -239,7 +254,7 @@ private struct GeneralPane: View {
             checksForUpdates = actions.updater?.checksAutomatically ?? false
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            canPasteDirectly = Paster.canPasteDirectly
+            canPostEvents = CGPreflightPostEventAccess()
             usage = actions.usageSummary()
             health = actions.health()
         }

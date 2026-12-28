@@ -5,7 +5,7 @@ import SwiftUI
 struct WelcomeView: View {
     let openShortcut: String
     let close: () -> Void
-    @State private var canPasteDirectly = Paster.canPasteDirectly
+    @State private var hasPasteAccess = Paster.hasAnyAccess
 
     var body: some View {
         VStack(spacing: 22) {
@@ -23,16 +23,16 @@ struct WelcomeView: View {
                 step("menubar.rectangle", "Cpaste lives in the menu bar",
                      "Click its icon for Settings, where you can change the shortcut and choose apps to ignore.")
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: canPasteDirectly ? "checkmark.circle.fill" : "hand.raised")
+                    Image(systemName: hasPasteAccess ? "checkmark.circle.fill" : "hand.raised")
                         .font(.system(size: 20)).frame(width: 28)
-                        .foregroundStyle(canPasteDirectly ? Color.green : Color.accentColor)
+                        .foregroundStyle(hasPasteAccess ? Color.green : Color.accentColor)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(canPasteDirectly ? "Cpaste can paste for you" : "Let Cpaste paste for you")
+                        Text(hasPasteAccess ? "Cpaste can paste in allowed apps" : "Let Cpaste paste for you")
                             .font(.system(size: 14, weight: .semibold))
-                        Text("Pasting into other apps needs the Accessibility permission. Without it, Return copies the clip and you press ⌘V.")
+                        Text("Allow Cpaste under \(Paster.permissionPane) for the apps you use. Otherwise, press ⌘V after Return.")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        if !canPasteDirectly {
-                            Button("Allow in System Settings…", action: Paster.requestDirectPaste).padding(.top, 4)
+                        if !hasPasteAccess {
+                            Button("Allow in System Settings…", action: { Paster.requestDirectPaste() }).padding(.top, 4)
                         }
                     }
                 }
@@ -45,7 +45,7 @@ struct WelcomeView: View {
         .padding(.horizontal, 36).padding(.top, 44).padding(.bottom, 28)
         .frame(width: 480)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            canPasteDirectly = Paster.canPasteDirectly
+            hasPasteAccess = Paster.hasAnyAccess
         }
     }
 

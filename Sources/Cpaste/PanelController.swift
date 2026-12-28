@@ -20,6 +20,8 @@ final class PanelController: NSObject, NSWindowDelegate {
     private let panel: NSPanel
     private let preview: PreviewPanel
     private let onPasted: (Clip) -> Void
+    private var serviceText: String?
+    private var pasteDestination: NSRunningApplication?
     private var keyMonitor: Any?
     /// The last delete, kept until the shelf closes or another delete replaces it, so Command-Z can undo it.
     private var lastDeleted: DeletedClips?
@@ -49,8 +51,9 @@ final class PanelController: NSObject, NSWindowDelegate {
             copy: { [weak self] in self?.paste($0, into: .clipboard) },
             open: { [weak self] in self?.open($0) },
             requestDirectPaste: { [weak self] in
+                let destination = self?.pasteDestination
                 self?.close()
-                Paster.requestDirectPaste()
+                Paster.requestDirectPaste(into: destination)
             },
             reload: { [weak self] in self?.reload() },
             assign: { [weak self] clips, categoryID in self?.assign(clips, to: categoryID) },
@@ -119,6 +122,33 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.isVisible && !isClosing ? close(animated: true) : show()
     }
 
+    // Services are synchronous. Return only the user's explicit selection on the caller's pasteboard.
+    @objc func insertFromCpaste(_ board: NSPasteboard, userData: String?,
+                                error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        guard !model.insertingText, !panel.isVisible, NSApp.modalWindow == nil else {
+            error.pointee = "Close the current Cpaste window and try again."
+            return
+        }
+        model.insertingText = true
+        defer {
+            model.insertingText = false
+            serviceText = nil
+        }
+        show()
+        let timeout = Timer(timeInterval: 55, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.close() }
+        }
+        RunLoop.main.add(timeout, forMode: .modalPanel)
+        defer { timeout.invalidate() }
+        NSApp.runModal(for: panel)
+        if panel.isVisible { close() }
+        guard let serviceText else { return }
+        board.clearContents()
+        if !board.setString(serviceText, forType: .string) {
+            error.pointee = "Could not return the selected text."
+        }
+    }
+
     private func show() {
         model.query = ""
         model.filter = .all
@@ -130,7 +160,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         model.editor = nil
         model.cardSize = settings.cardSize
         model.position = settings.shelfPosition
-        model.canPasteDirectly = !pastesIntoActiveApp || Paster.canPasteDirectly
+        pasteDestination = NSWorkspace.shared.frontmostApplication
+        model.canPasteDirectly = model.insertingText || !pastesIntoActiveApp || Paster.canPaste(into: pasteDestination)
         panel.sharingType = settings.showsDuringScreenSharing ? .readOnly : .none
         reload()
 
@@ -190,7 +221,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         keyMonitor = nil
         preview.hide()
         forgetLastDelete()
-        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        if model.insertingText, NSApp.modalWindow === panel { NSApp.stopModal() }
+        guard animated, !model.insertingText, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             isClosing = false
             panel.orderOut(nil)
             return
@@ -277,6 +309,9 @@ final class PanelController: NSObject, NSWindowDelegate {
             model.clips = try store.search(model.query, in: model.filter, kind: model.kindFilter,
                                            sourceBundleID: model.appFilter, order: model.order,
                                            hiding: model.lockedCategoryIDs, limit: 200)
+            if model.insertingText {
+                model.clips.removeAll { $0.content.kind != .text && $0.content.kind != .link }
+            }
             model.errorMessage = nil
         } catch {
             log.error("cannot load clips: \(String(describing: error), privacy: .public)")
@@ -399,6 +434,15 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     /// Puts the clip on the clipboard and closes. With `.activeApp` it also presses Command-V in the app the user came from.
     private func paste(_ clip: Clip, into target: PasteTarget? = nil) {
+        if model.insertingText, target == nil {
+            switch clip.content {
+            case .text(let text): serviceText = text
+            case .link(let url): serviceText = url.absoluteString
+            case .image, .file: return
+            }
+            close()
+            return
+        }
         do {
             try Paster.write(clip, imageFiles: store.imageFiles)
         } catch {
@@ -408,11 +452,11 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
         onPasted(clip)
         close()
-        guard (target ?? settings.pasteTarget) == .activeApp, Paster.canPasteDirectly else { return }
+        guard (target ?? settings.pasteTarget) == .activeApp, let destination = pasteDestination else { return }
         Task { @MainActor in
             // The previous app needs a moment to become key again before it can take the keystroke.
             try? await Task.sleep(for: .milliseconds(80))
-            Paster.sendCommandV()
+            Paster.sendCommandV(to: destination)
         }
     }
 
