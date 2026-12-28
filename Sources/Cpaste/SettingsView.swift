@@ -196,14 +196,29 @@ private struct GeneralPane: View {
                        caption: "Return pastes the selected clip straight into the app you are using.")
                 target(.clipboard, title: "To clipboard",
                        caption: "Return copies the selected clip, and you paste it yourself with ⌘V.")
-                if settings.pasteTarget == .activeApp, !canPostEvents {
-                    HStack {
-                        Label("To paste across apps, allow Cpaste to send ⌘V.", systemImage: "keyboard")
-                            .font(.callout).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Request keyboard access…", action: Paster.requestKeyboardAccess)
-                    }
+            }
+            Section("Automatic paste permissions") {
+                HStack {
+                    Label(canPostEvents ? "Allowed across apps" : "System-wide access off",
+                          systemImage: canPostEvents ? "checkmark.circle" : "keyboard")
+                    Spacer()
+                    Button("Open System Settings…", action: Paster.openPermissionSettings)
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("After you choose a clip, Cpaste sends ⌘V to the active app. macOS requires permission because this lets Cpaste control other apps.")
+                    Text("1. Open System Settings → Privacy & Security → \(Paster.permissionPane).")
+                    if #available(macOS 27.3, *) {
+                        Text("2. Select Cpaste or click + to add it. If you can’t change an existing choice, remove Cpaste with − and add it again.")
+                        Text("3. Choose one of these options.")
+                        Text("**Choose Apps** limits control to the apps you select.")
+                        Text("**Override System Protections** lets Cpaste paste everywhere. It grants broad access to your data and control of your Mac. Review all five warnings before confirming.")
+                    } else {
+                        Text("2. Turn on Cpaste. If it’s missing, click + and select Cpaste in Applications.")
+                    }
+                    Caption("If the change doesn’t take effect, quit and reopen Cpaste. Opening the shelf and copying clips need no control permission. Choose “To clipboard” and press ⌘V yourself.")
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
             }
             Section("Keep history") {
                 Picker("Keep history", selection: $settings.retention) {

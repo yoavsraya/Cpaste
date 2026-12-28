@@ -49,11 +49,7 @@ enum Paster {
         route(into: app, prompt: false) != .clipboard
     }
 
-    static func requestKeyboardAccess() {
-        if !CGRequestPostEventAccess() { openPermissionSettings() }
-    }
-
-    private static func openPermissionSettings() {
+    static func openPermissionSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
         }

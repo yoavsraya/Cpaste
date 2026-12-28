@@ -119,7 +119,7 @@ func settingsPaneRenders(pane: SettingsView.Pane) async throws {
     var actions = SettingsActions()
     actions.health = {
         [HealthItem(title: "Recording", detail: "On", isHealthy: true),
-         HealthItem(title: "Pasting", detail: "Needs the Accessibility permission", isHealthy: false),
+         HealthItem(title: "Pasting", detail: "Needs access under \(Paster.permissionPane)", isHealthy: false),
          HealthItem(title: "Updates", detail: "Last checked 2 hours ago", isHealthy: true)]
     }
     let view = SettingsView(settings: AppSettings(defaults: freshDefaults()), actions: actions, pane: pane)
