@@ -573,7 +573,7 @@ struct ShelfView: View {
 
     private var permissionBar: some View {
         HStack(spacing: 10) {
-            Text("Return copies the clip, then you press ⌘V. Allow Cpaste under Accessibility and Return pastes for you.")
+            Text("Use Return then ⌘V, or allow Cpaste for this app under \(Paster.permissionPane).")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
             Button("Allow…", action: actions.requestDirectPaste).controlSize(.small)
         }

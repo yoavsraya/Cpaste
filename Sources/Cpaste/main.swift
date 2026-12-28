@@ -215,10 +215,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if settings.pasteTarget == .clipboard {
             items.append(HealthItem(title: "Pasting", detail: "Copies only, as you chose", isHealthy: true))
-        } else if Paster.canPasteDirectly {
-            items.append(HealthItem(title: "Pasting", detail: "Allowed to paste for you", isHealthy: true))
+        } else if Paster.hasAnyAccess {
+            items.append(HealthItem(title: "Pasting", detail: "Enabled for allowed apps", isHealthy: true))
         } else {
-            items.append(HealthItem(title: "Pasting", detail: "Needs the Accessibility permission", isHealthy: false))
+            items.append(HealthItem(title: "Pasting", detail: "Needs access under \(Paster.permissionPane)", isHealthy: false))
         }
 
         if !updater.isActive {

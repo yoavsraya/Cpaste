@@ -130,7 +130,7 @@ private struct GeneralPane: View {
     let actions: SettingsActions
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
-    @State private var canPasteDirectly = Paster.canPasteDirectly
+    @State private var hasPasteAccess = Paster.hasAnyAccess
     @State private var isConfirmingErase = false
     @State private var usage: String?
     @State private var checksForUpdates = false
@@ -196,12 +196,12 @@ private struct GeneralPane: View {
                        caption: "Return pastes the selected clip straight into the app you are using.")
                 target(.clipboard, title: "To clipboard",
                        caption: "Return copies the selected clip, and you paste it yourself with ⌘V.")
-                if settings.pasteTarget == .activeApp, !canPasteDirectly {
+                if settings.pasteTarget == .activeApp, !hasPasteAccess {
                     HStack {
-                        Label("Cpaste needs the Accessibility permission to paste for you.", systemImage: "exclamationmark.triangle")
+                        Label("Allow Cpaste under \(Paster.permissionPane).", systemImage: "exclamationmark.triangle")
                             .font(.callout).foregroundStyle(.orange)
                         Spacer()
-                        Button("Allow…", action: Paster.requestDirectPaste)
+                        Button("Allow…", action: { Paster.requestDirectPaste() })
                     }
                 }
             }
@@ -239,7 +239,7 @@ private struct GeneralPane: View {
             checksForUpdates = actions.updater?.checksAutomatically ?? false
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            canPasteDirectly = Paster.canPasteDirectly
+            hasPasteAccess = Paster.hasAnyAccess
             usage = actions.usageSummary()
             health = actions.health()
         }

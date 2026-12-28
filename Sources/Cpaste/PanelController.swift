@@ -20,6 +20,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     private let panel: NSPanel
     private let preview: PreviewPanel
     private let onPasted: (Clip) -> Void
+    private var pasteDestination: NSRunningApplication?
     private var keyMonitor: Any?
     /// The last delete, kept until the shelf closes or another delete replaces it, so Command-Z can undo it.
     private var lastDeleted: DeletedClips?
@@ -49,8 +50,9 @@ final class PanelController: NSObject, NSWindowDelegate {
             copy: { [weak self] in self?.paste($0, into: .clipboard) },
             open: { [weak self] in self?.open($0) },
             requestDirectPaste: { [weak self] in
+                let destination = self?.pasteDestination
                 self?.close()
-                Paster.requestDirectPaste()
+                Paster.requestDirectPaste(into: destination)
             },
             reload: { [weak self] in self?.reload() },
             assign: { [weak self] clips, categoryID in self?.assign(clips, to: categoryID) },
@@ -130,7 +132,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         model.editor = nil
         model.cardSize = settings.cardSize
         model.position = settings.shelfPosition
-        model.canPasteDirectly = !pastesIntoActiveApp || Paster.canPasteDirectly
+        pasteDestination = NSWorkspace.shared.frontmostApplication
+        model.canPasteDirectly = !pastesIntoActiveApp || Paster.canPaste(into: pasteDestination)
         panel.sharingType = settings.showsDuringScreenSharing ? .readOnly : .none
         reload()
 
@@ -408,11 +411,11 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
         onPasted(clip)
         close()
-        guard (target ?? settings.pasteTarget) == .activeApp, Paster.canPasteDirectly else { return }
+        guard (target ?? settings.pasteTarget) == .activeApp, let destination = pasteDestination else { return }
         Task { @MainActor in
             // The previous app needs a moment to become key again before it can take the keystroke.
             try? await Task.sleep(for: .milliseconds(80))
-            Paster.sendCommandV()
+            Paster.sendCommandV(to: destination)
         }
     }
 
