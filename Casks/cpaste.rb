@@ -1,6 +1,6 @@
 cask "cpaste" do
-  version "0.1.10"
-  sha256 "c9c4f72b2420f45a6369ab6ba1ac1f320f700959569b1ab33ee588d9d9eabfda"
+  version "0.1.11"
+  sha256 "3555ab0692a6c9d36d44ceec1de496cd23150e93212b6176c79c9af50318a106"
 
   url "https://github.com/yoavsraya/Cpaste/releases/download/v#{version}/Cpaste.zip"
   name "Cpaste"
