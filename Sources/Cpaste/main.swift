@@ -26,6 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installStatusItem()
+        if settings.pasteTarget == .activeApp {
+            let allowed = CGPreflightPostEventAccess()
+            log.notice("System-wide event posting allowed: \(allowed, privacy: .public)")
+        }
         do {
             let directory = try FileManager.default
                 .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -215,6 +219,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if settings.pasteTarget == .clipboard {
             items.append(HealthItem(title: "Pasting", detail: "Copies only, as you chose", isHealthy: true))
+        } else if CGPreflightPostEventAccess() {
+            items.append(HealthItem(title: "Pasting", detail: "Keyboard events allowed across apps", isHealthy: true))
         } else if Paster.hasAnyAccess {
             items.append(HealthItem(title: "Pasting", detail: "Enabled for allowed apps", isHealthy: true))
         } else {

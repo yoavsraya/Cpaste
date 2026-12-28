@@ -11,7 +11,15 @@ enum Paster {
     }
 
     // The general check can succeed for just one app. Only use it for general status.
-    static var hasAnyAccess: Bool { AXIsProcessTrusted() }
+    static var hasAnyAccess: Bool { CGPreflightPostEventAccess() || AXIsProcessTrusted() }
+
+    enum Route { case session, destination, clipboard }
+
+    static func route(for bundleID: String?, canPost: Bool, scoped: (String) -> Bool) -> Route {
+        if canPost { return .session }
+        guard #available(macOS 27.3, *), let bundleID, scoped(bundleID) else { return .clipboard }
+        return .destination
+    }
 
     static func accessOptions(for bundleID: String, prompt: Bool) -> [String: Any] {
         var options: [String: Any] = [:]
@@ -26,13 +34,29 @@ enum Paster {
         check(accessOptions(for: bundleID, prompt: false) as CFDictionary)
     }
 
-    static func canPaste(into app: NSRunningApplication?) -> Bool {
-        guard let app, !app.isTerminated, app != .current else { return false }
-        guard let id = app.bundleIdentifier else {
-            if #available(macOS 27.3, *) { return false }
-            return hasAnyAccess
+    private static func route(into app: NSRunningApplication?, prompt: Bool) -> Route {
+        guard let app, !app.isTerminated, app != .current else { return .clipboard }
+        return route(for: app.bundleIdentifier, canPost: CGPreflightPostEventAccess()) { id in
+            // Ask Every Time needs an explicit request on paste. Opening the shelf is passive.
+            if prompt {
+                return AXIsProcessTrustedWithOptions(accessOptions(for: id, prompt: true) as CFDictionary)
+            }
+            return hasAccess(to: id)
         }
-        return hasAccess(to: id)
+    }
+
+    static func canPaste(into app: NSRunningApplication?) -> Bool {
+        route(into: app, prompt: false) != .clipboard
+    }
+
+    static func requestKeyboardAccess() {
+        if !CGRequestPostEventAccess() { openPermissionSettings() }
+    }
+
+    private static func openPermissionSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     static func requestDirectPaste(into app: NSRunningApplication? = nil) {
@@ -42,9 +66,7 @@ enum Paster {
                 if AXIsProcessTrustedWithOptions(options as CFDictionary) { return }
             }
             // A request can be delivered without showing a dialog. Keep manual setup reachable.
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                NSWorkspace.shared.open(url)
-            }
+            openPermissionSettings()
         } else {
             AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         }
@@ -73,12 +95,14 @@ enum Paster {
 
     /// Recheck focus and permission after the shelf has released the keyboard.
     static func sendCommandV(to app: NSRunningApplication) {
-        guard app == NSWorkspace.shared.frontmostApplication, canPaste(into: app) else { return }
+        guard app == NSWorkspace.shared.frontmostApplication else { return }
+        let delivery = route(into: app, prompt: true)
+        guard delivery != .clipboard, app == NSWorkspace.shared.frontmostApplication else { return }
         let source = CGEventSource(stateID: .combinedSessionState)
         for keyDown in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: keyDown)
             event?.flags = .maskCommand
-            if #available(macOS 27.3, *) {
+            if delivery == .destination {
                 event?.postToPid(app.processIdentifier)
             } else {
                 event?.post(tap: .cgAnnotatedSessionEventTap)
