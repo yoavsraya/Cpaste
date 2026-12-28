@@ -131,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        NSApp.servicesProvider = panel
         hotKey = HotKey { [weak self] in self?.togglePanel() }
         _ = setShortcutActive(true)
     }

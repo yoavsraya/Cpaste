@@ -59,6 +59,7 @@ final class ShelfModel {
     var editError: String?
     /// Shown after a delete, while it can still be undone.
     var undoHint: String?
+    var insertingText = false
     var canPasteDirectly = true
     var errorMessage: String?
     /// What is being dragged inside the shelf, read when it is dropped on a category.
@@ -184,7 +185,10 @@ struct ShelfView: View {
             } else {
                 cards
             }
-            if !model.canPasteDirectly {
+            if model.insertingText {
+                Text("Insert text or a link into the requesting app with Return. Esc cancels.")
+                    .font(.caption).padding(8)
+            } else if !model.canPasteDirectly {
                 permissionBar
             }
         }
